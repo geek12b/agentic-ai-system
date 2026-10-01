@@ -1,38 +1,40 @@
 # Agentic AI System
 
-A local-first AI agent that uses **LLM-driven tool selection, multi-step tool orchestration, RAG retrieval, error handling, logging, and automated evaluation** to solve tasks beyond simple text generation.
+A **local-first agentic AI system** built from the ground up to demonstrate structured tool calling, multi-tool orchestration, RAG integration, error handling, observability, and automated evaluation.
 
-Built with **Python, Ollama, Qwen3, ChromaDB, Sentence Transformers, and Streamlit-ready agent architecture**.
+Built with **Python, Ollama, Qwen3 8B, ChromaDB, Sentence Transformers, and Streamlit**.
 
 > **Portfolio Project 2 — Agentic AI System**
 >
 > Project 1 focuses on knowledge retrieval with RAG.
-> This project focuses on **reasoning through tasks and taking actions through tools**.
+> This project focuses on **using an LLM to select tools, execute actions, and coordinate multiple steps to solve a task**.
 
 ---
 
 ## Overview
 
-This project implements an agent from the ground up rather than hiding the core agent loop behind an orchestration framework.
+This project implements the core agent loop directly in Python rather than hiding the architecture behind an agent framework.
 
-Given a user request, the agent:
+Given a user request, the system:
 
 1. Receives the request.
-2. Determines whether a tool is required.
-3. Selects the appropriate tool using structured tool calling.
-4. Executes the tool through a centralized tool executor.
-5. Feeds the result back to the LLM.
+2. Determines whether tools are required.
+3. Selects tools using structured tool calling.
+4. Executes tools through a centralized tool executor.
+5. Returns tool results to the LLM.
 6. Continues the loop when additional actions are required.
-7. Produces a final answer.
-8. Records the execution for observability and evaluation.
+7. Produces a final response.
+8. Records execution information for observability and evaluation.
 
-The current version runs locally using **Qwen3 8B through Ollama**.
+The current implementation runs locally using **Qwen3 8B through Ollama**.
+
+The system also provides a **Streamlit interface** that exposes the observable tool-execution flow without exposing hidden model reasoning.
 
 ---
 
 ## Key Results
 
-The agent was evaluated across **60 independent evaluations** covering single-tool, multi-tool, research, unsupported, and mixed tasks.
+The agent was evaluated across **60 independent evaluations** covering single-tool, multi-tool, research, mixed, and unsupported requests.
 
 | Metric                  |     Result |
 | ----------------------- | ---------: |
@@ -48,44 +50,48 @@ The evaluation harness runs each test case multiple times rather than relying on
 ## Architecture
 
 ```text
-                         User
-                           │
-                           ▼
-                    ┌─────────────┐
-                    │    Agent    │
-                    │  Controller │
-                    └──────┬──────┘
-                           │
-                           ▼
-                    ┌─────────────┐
-                    │    Qwen3    │
-                    │    + Ollama │
-                    └──────┬──────┘
-                           │
-                  Structured tool call
-                           │
-                           ▼
-                  ┌─────────────────┐
-                  │  Tool Executor  │
-                  └────────┬────────┘
-                           │
-             ┌─────────────┼─────────────┐
-             ▼             ▼             ▼
-        Calculator       Time          Research
-             │             │             │
-             │             │             ▼
-             │             │        ChromaDB RAG
-             │             │             │
-             └─────────────┴─────────────┘
-                           │
-                           ▼
-                    Tool result
-                           │
-                           ▼
+                           User
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │  Streamlit UI   │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │ Agent Controller │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │  Qwen3 + Ollama │
+                    └────────┬────────┘
+                             │
+                    Structured tool call
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │  Tool Executor  │
+                    └────────┬────────┘
+                             │
+              ┌──────────────┼──────────────┐
+              ▼              ▼              ▼
+         Calculator        Time        Research Search
+              │              │              │
+              │              │              ▼
+              │              │          ChromaDB
+              │              │           RAG DB
+              │              │              │
+              └──────────────┴──────────────┘
+                             │
+                             ▼
+                       Tool result
+                             │
+                             ▼
                     Agent / LLM loop
-                           │
-                           ▼
-                      Final answer
+                             │
+                             ▼
+                       Final answer
 ```
 
 The architecture intentionally separates:
@@ -96,14 +102,15 @@ The architecture intentionally separates:
 * **Individual tools**
 * **Observability**
 * **Evaluation**
+* **User interface**
 
-This makes the system easier to test, extend, and reason about.
+This creates clear boundaries between **decision-making and action execution**, making the system easier to test and extend.
 
 ---
 
 ## Available Tools
 
-### Calculator
+### 🧮 Calculator
 
 Performs mathematical expressions using a restricted Python AST evaluator.
 
@@ -127,7 +134,7 @@ Example:
 
 ---
 
-### Time
+### 🕒 Time
 
 Returns the current time for a requested timezone.
 
@@ -135,13 +142,13 @@ Example:
 
 `What time is it in San Francisco?`
 
-The agent can select the time tool and provide the appropriate timezone argument.
+The agent selects the time tool and provides the appropriate timezone argument.
 
 ---
 
-### Research Search
+### 📚 Research Search
 
-Connects the agent to the local RAG knowledge base from Project 1.
+Connects the agent to the local RAG knowledge base developed in Project 1.
 
 The tool:
 
@@ -157,7 +164,7 @@ Example citation:
 
 `[Source: paper1.pdf, Page: 4]`
 
-This creates a connection between the **RAG retrieval system** and the **agentic orchestration system**.
+This creates a direct connection between the **RAG retrieval system** and the **agentic orchestration system**.
 
 ---
 
@@ -165,41 +172,71 @@ This creates a connection between the **RAG retrieval system** and the **agentic
 
 A typical request follows this loop:
 
-**User request**
+```text
+User request
+     │
+     ▼
+LLM analyzes request
+     │
+     ▼
+Tool selection
+     │
+     ▼
+Tool execution
+     │
+     ▼
+Tool result returned to LLM
+     │
+     ├── Additional tool required
+     │          │
+     │          └──────────► Tool selection
+     │
+     ▼
+Final response
+```
 
-↓
+The agent supports **multi-tool tasks**, where one user request can require multiple actions before producing the final answer.
 
-**LLM analyzes the request**
-
-↓
-
-**Tool selection**
-
-↓
-
-**Tool execution**
-
-↓
-
-**Tool result returned to the LLM**
-
-↓
-
-**Additional tool call if necessary**
-
-↓
-
-**Final response**
-
-The agent supports multi-tool tasks, where the model can use more than one tool before producing its final answer.
-
-For example, a request can require:
+For example, a single request can require:
 
 * a mathematical calculation,
 * a timezone lookup,
-* and research retrieval
+* and research retrieval.
 
-within the same agent run.
+The agent can execute the required tools and combine their results into one response.
+
+---
+
+## Streamlit Interface
+
+The project includes a lightweight Streamlit interface for interacting with the agent.
+
+The interface provides:
+
+* Conversational interaction
+* Tool execution status
+* Tool inputs
+* Tool results
+* Number of tool calls
+* Total execution time
+* Conversation history
+* Available-tool information
+
+For example, a multi-tool request can produce an execution trace such as:
+
+```text
+Step 1 · Calculator
+Status: Success
+Input: 6000 / 3
+Result: 2000.0
+
+Step 2 · Time
+Status: Success
+Input: America/Los_Angeles
+Result: 2026-09-30 18:41:25
+```
+
+The UI intentionally displays **observable execution metadata rather than hidden chain-of-thought reasoning**.
 
 ---
 
@@ -215,7 +252,9 @@ Tools are exposed to the LLM using structured schemas describing:
 * argument types
 * optional arguments
 
-The model therefore selects tools through structured function calls rather than relying on manually parsed text.
+The model therefore selects tools through structured function calls rather than manually parsed text.
+
+---
 
 ### Centralized Tool Execution
 
@@ -231,23 +270,29 @@ The `tool_executor`:
 
 This creates a clean boundary between **decision-making** and **action execution**.
 
+---
+
 ### Error Handling and Retry
 
 The agent is designed to inspect tool errors and retry with corrected arguments when appropriate.
 
 The execution loop also has a maximum iteration limit to prevent uncontrolled agent execution.
 
+---
+
 ### Safe Calculator Execution
 
-The original calculator approach used Python `eval()`.
+The calculator uses an AST-based evaluator that explicitly permits supported expression types and rejects arbitrary Python execution.
 
-It was replaced with an AST-based evaluator that explicitly permits supported expression types and rejects arbitrary Python execution.
+For example, expressions such as:
 
-This prevents expressions such as:
+`__import__("os").system("whoami")`
 
-`__import__("os").system(...)`
+are rejected rather than executed.
 
-from being executed.
+This provides a controlled execution boundary for mathematical expressions.
+
+---
 
 ### Observability
 
@@ -263,9 +308,11 @@ Agent runs are recorded as JSONL records containing information such as:
 
 This provides a lightweight execution history for debugging and evaluation.
 
+---
+
 ### Automated Evaluation
 
-The project includes an evaluation harness that repeatedly tests:
+The project includes a reliability evaluation harness that repeatedly measures:
 
 * tool selection
 * tool execution
@@ -273,11 +320,13 @@ The project includes an evaluation harness that repeatedly tests:
 
 The evaluation includes both single-tool and multi-tool scenarios.
 
+The current v1 evaluation consists of **60 total runs**.
+
 ---
 
-## Example
+## Examples
 
-### Mathematical task
+### Mathematical Task
 
 **User**
 
@@ -287,11 +336,26 @@ The evaluation includes both single-tool and multi-tool scenarios.
 
 `The result is 69,104.`
 
-Internally, the agent selects the calculator tool rather than attempting to perform the operation as ordinary text generation.
+The agent selects the calculator tool rather than treating the calculation as ordinary text generation.
 
 ---
 
-### Research task
+### Multi-Tool Task
+
+**User**
+
+`What is 6000 / 3, and what time is it in San Francisco?`
+
+The agent selects and executes:
+
+1. `calculator`
+2. `get_time`
+
+It then combines the results into a single response.
+
+---
+
+### Research Task
 
 **User**
 
@@ -339,6 +403,7 @@ Second/
 ├── docs/
 │   └── project-journey.md
 │
+├── app.py
 ├── requirements.txt
 └── README.md
 ```
@@ -362,11 +427,11 @@ Make sure Ollama is running and the model is available:
 
 `ollama pull qwen3:8b`
 
-### Install dependencies
+### Install Dependencies
 
 Create and activate the project virtual environment, then install the dependencies from `requirements.txt`.
 
-### Start the agent
+### Start the Terminal Agent
 
 Run:
 
@@ -375,6 +440,14 @@ Run:
 You can then interact with the agent from the terminal.
 
 Type `exit` or `quit` to stop.
+
+### Start the Web Interface
+
+Run:
+
+`streamlit run app.py`
+
+Then open the local Streamlit URL in a browser.
 
 ---
 
@@ -412,7 +485,7 @@ The generated logs and evaluation results are intentionally excluded from Git.
 
 * Qwen3 8B
 
-**Local inference**
+**Local Inference**
 
 * Ollama
 
@@ -421,15 +494,19 @@ The generated logs and evaluation results are intentionally excluded from Git.
 * ChromaDB
 * Sentence Transformers
 
-**Agent architecture**
+**Agent Architecture**
 
 * Custom Python agent loop
 * Structured tool calling
 * Centralized tool executor
 
-**Testing & evaluation**
+**Interface**
 
-* Python unittest
+* Streamlit
+
+**Testing & Evaluation**
+
+* Python `unittest`
 * Custom reliability evaluation harness
 * JSONL execution logging
 
@@ -452,6 +529,7 @@ Included:
 * Iteration limits
 * Execution logging
 * Automated reliability evaluation
+* Interactive Streamlit interface
 
 The project intentionally does not attempt to implement every production-agent feature.
 
@@ -461,15 +539,14 @@ The project intentionally does not attempt to implement every production-agent f
 
 Future iterations may explore:
 
-* Interactive web UI
-* Visual agent execution traces
 * More sophisticated evaluation
-* Additional tools
+* Additional controlled tools
 * Persistent agent state
 * More complex multi-step tasks
 * LangGraph-based orchestration
 * Cloud LLM integration
-* Production-oriented optimization and deployment
+* Production-oriented optimization
+* Deployment and scaling
 
 The current implementation focuses on understanding and demonstrating the underlying agent architecture before introducing additional orchestration abstractions.
 
@@ -479,19 +556,19 @@ The current implementation focuses on understanding and demonstrating the underl
 
 This project is the second project in a three-project AI engineering portfolio:
 
-**01 — Local RAG System**
+### 01 — Local RAG System
 
 Knowledge retrieval from a research document collection.
 
-**02 — Agentic AI System**
+### 02 — Agentic AI System
 
-Decision-making, structured tool calling, tool orchestration, and evaluation.
+LLM-driven tool selection, multi-tool orchestration, RAG integration, and evaluation.
 
-**03 — Deployed AI Application**
+### 03 — Deployed AI Application
 
 A production-oriented application combining AI capabilities with deployment and user-facing infrastructure.
 
 Together, the projects demonstrate a progression from:
 
-**Retrieval → Agentic Reasoning & Actions → Deployment**
+**Retrieval → Agentic Systems → Deployment**
 

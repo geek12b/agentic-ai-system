@@ -1,0 +1,8 @@
+streamlit
+ollama
+chromadb
+sentence-transformers
+torch
+torchvision
+requests
+
